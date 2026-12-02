@@ -9,9 +9,10 @@ export async function POST(request: NextRequest) {
     const username = String(body.username ?? "").trim().toLowerCase();
     const email = String(body.email ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
+    const confirmPassword = String(body.confirmPassword ?? "");
     const displayName = String(body.displayName ?? username).trim();
 
-    if (!username || !email || !password) {
+    if (!username || !email || !password || !confirmPassword) {
       return NextResponse.json(
         { error: "Username, email, dan password wajib diisi." },
         { status: 400 }
@@ -42,14 +43,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existing = await query<{ id: number }>(
-      "SELECT id FROM users WHERE username = $1 OR email = $2 LIMIT 1",
+    if (password !== confirmPassword) {
+      return NextResponse.json(
+        { error: "Konfirmasi password tidak cocok." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await query<{ username: string; email: string }>(
+      "SELECT username, email FROM users WHERE username = $1 OR email = $2",
       [username, email]
     );
 
     if (existing.rows.length > 0) {
+      const usernameTaken = existing.rows.some((r) => r.username === username);
+      const emailTaken = existing.rows.some((r) => r.email === email);
+
+      if (usernameTaken && emailTaken) {
+        return NextResponse.json(
+          { error: "Username dan email sudah terdaftar." },
+          { status: 409 }
+        );
+      }
+      if (usernameTaken) {
+        return NextResponse.json(
+          { error: "Username sudah digunakan." },
+          { status: 409 }
+        );
+      }
       return NextResponse.json(
-        { error: "Username atau email sudah terdaftar." },
+        { error: "Email sudah terdaftar." },
         { status: 409 }
       );
     }

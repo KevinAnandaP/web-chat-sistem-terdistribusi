@@ -12,12 +12,19 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (mode === "register" && password !== confirmPassword) {
+      setError("Konfirmasi password tidak cocok.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -26,7 +33,7 @@ export default function LoginPage() {
       const payload =
         mode === "login"
           ? { identifier, password }
-          : { username, email, displayName, password };
+          : { username, email, displayName, password, confirmPassword };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -177,6 +184,23 @@ export default function LoginPage() {
                 className="w-full rounded-lg border border-[#2a3942] bg-[#202c33] px-3.5 py-2.5 text-sm text-[#e9edef] placeholder-[#667781] outline-none focus:border-[#00a884]"
               />
             </div>
+
+            {mode === "register" && (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#8696a0]">
+                  Konfirmasi Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Ulangi password"
+                  className="w-full rounded-lg border border-[#2a3942] bg-[#202c33] px-3.5 py-2.5 text-sm text-[#e9edef] placeholder-[#667781] outline-none focus:border-[#00a884]"
+                />
+              </div>
+            )}
 
             <button
               type="submit"
