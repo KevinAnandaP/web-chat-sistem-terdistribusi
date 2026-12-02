@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SisTer Chat — Web Chat Sistem Terdistribusi
 
-## Getting Started
+Aplikasi pertukaran pesan berbasis arsitektur **Client-Server (HTTP)** yang mengadaptasi konsep arsitektur **WhatsApp**, menggunakan **Next.js (App Router)** sebagai Application Server + Client Web UI, **PostgreSQL 16** sebagai Cloud Database utama, dan **Docker** untuk deployment di VPS maupun perangkat masing-masing anggota.
 
-First, run the development server:
+## Arsitektur
+
+- **Client / User + Application Server (3–4 anggota):** Setiap anggota menjalankan container Next.js sendiri di perangkat masing-masing (port `3000`) menggunakan `docker-compose.yml`.
+- **Protokol Komunikasi:** Seluruh pertukaran data antara Client dan Application Server menggunakan **HTTP** (`/api/auth/*`, `/api/users`, `/api/messages`, `/api/profile`, `/api/server-time`).
+- **Cloud Database Utama (1 VPS):** Satu instance PostgreSQL (`docker-compose.db.yml`) sebagai penyimpanan utama bersama dan **acuan sinkronisasi waktu sistem** (`CURRENT_TIMESTAMP` server Cloud DB).
+- **Privasi & Keamanan:**
+  - Login menggunakan `username`/`email` dan `password` (hash `bcryptjs`, sesi JWT pada `HttpOnly` cookie).
+  - Data pribadi (`email`, `phone`, `private_note`) dan riwayat chat terisolasi per user—user lain tidak dapat melihat atau mengakses data pribadi maupun percakapan orang lain.
+
+---
+
+## Cara Menjalankan
+
+### 1. Pengelola Cloud Database (di VPS)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env
+# Edit .env: atur POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, CLOUD_TZ
+
+docker compose -f docker-compose.db.yml up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Pastikan port PostgreSQL (`5432` atau sesuai `POSTGRES_PORT`) terbuka di firewall VPS untuk IP anggota kelompok.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Anggota Client/User + Application Server (di Laptop Masing-Masing)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Tidak perlu menjalankan database lokal. Cukup arahkan `.env` ke Cloud PostgreSQL di VPS:
 
-## Learn More
+```bash
+cp .env.example .env
+# Edit .env:
+#   DATABASE_URL=postgresql://<USER>:<PASS>@<IP_VPS>:5432/<DB_NAME>
+#   JWT_SECRET=<secret_key_minimal_32_karakter>
+#   APP_NODE_NAME=AppServer-User1
 
-To learn more about Next.js, take a look at the following resources:
+docker compose up -d --build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Buka browser dan akses: **http://localhost:3000**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 3. Mode Development Lokal (Tanpa Docker)
 
-## Deploy on Vercel
+```bash
+npm install
+cp .env.example .env
+# Isi DATABASE_URL ke Cloud PostgreSQL atau PostgreSQL lokal
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Poin Verifikasi Presentasi
+
+1. **Multi Application Server:** Jalankan container di 3–4 laptop berbeda dengan `APP_NODE_NAME` berbeda (`AppServer-User1`, `AppServer-User2`, dst.) yang semuanya mengarah ke 1 Cloud PostgreSQL di VPS.
+2. **Sinkronisasi Waktu Cloud DB:** Jam di header atas dan timestamp setiap pesan diambil langsung dari `CURRENT_TIMESTAMP` PostgreSQL Cloud (meski jam lokal laptop diubah, timestamp pesan tetap mengikuti server Cloud).
+3. **Isolasi Data Pribadi:** Data di modal **Profil & Data Pribadi** (`email`, `phone`, `private_note`) hanya dikirim oleh `/api/auth/me` dan `/api/profile` untuk pemilik sesi; `/api/users` dan `/api/messages` tidak pernah mengekspos data pribadi atau chat milik user lain.
