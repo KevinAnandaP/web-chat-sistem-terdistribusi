@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MessageSquare, Lock, Server, Database } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -58,9 +58,9 @@ export default function LoginPage() {
               <MessageSquare className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight">SisTer Chat</h1>
+              <h1 className="text-xl font-bold tracking-tight">Web Chat</h1>
               <p className="text-xs font-medium opacity-90">
-                Client-Server HTTP &bull; Cloud PostgreSQL Sync
+                Masuk atau buat akun untuk mulai chat
               </p>
             </div>
           </div>
@@ -149,7 +149,7 @@ export default function LoginPage() {
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-[#8696a0]">
-                    Email (Pribadi)
+                    Email
                   </label>
                   <input
                     type="email"
@@ -186,25 +186,10 @@ export default function LoginPage() {
               {loading
                 ? "Memproses..."
                 : mode === "login"
-                  ? "Masuk ke Aplikasi"
-                  : "Buat Akun Baru"}
+                  ? "Masuk"
+                  : "Daftar"}
             </button>
           </form>
-
-          <div className="mt-6 grid grid-cols-3 gap-2 border-t border-[#222e35] pt-4 text-[11px] text-[#8696a0]">
-            <div className="flex items-center gap-1.5">
-              <Server className="h-3.5 w-3.5 text-[#00a884]" />
-              <span>HTTP Server</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Database className="h-3.5 w-3.5 text-[#00a884]" />
-              <span>Cloud DB Time</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-[#00a884]" />
-              <span>Data Privat</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>

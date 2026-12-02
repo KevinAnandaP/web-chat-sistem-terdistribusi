@@ -13,9 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SisTer Chat — Web Chat Sistem Terdistribusi",
-  description:
-    "Aplikasi chat berbasis Client-Server HTTP dengan adaptasi arsitektur WhatsApp dan sinkronisasi waktu Cloud PostgreSQL.",
+  title: "Web Chat",
+  description: "Aplikasi chat berbasis web.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

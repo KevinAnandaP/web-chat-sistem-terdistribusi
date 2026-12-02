@@ -2,7 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { query } from "./db";
 
-export const SESSION_COOKIE_NAME = "sister_session";
+export const SESSION_COOKIE_NAME = "chat_session";
 
 export interface AuthUser {
   id: number;

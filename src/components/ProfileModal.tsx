@@ -73,11 +73,9 @@ export default function ProfileModal({
             <ShieldCheck className="h-5 w-5 text-[#00a884]" />
             <div>
               <h2 className="text-base font-semibold text-[#e9edef]">
-                Profil &amp; Data Pribadi
+                Profil Saya
               </h2>
-              <p className="text-xs text-[#8696a0]">
-                Hanya dapat dilihat dan diubah oleh Anda (@{user.username})
-              </p>
+              <p className="text-xs text-[#8696a0]">@{user.username}</p>
             </div>
           </div>
           <button
@@ -103,14 +101,14 @@ export default function ProfileModal({
 
           <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#222e35] bg-[#0b141a] p-3 text-xs">
             <div>
-              <span className="text-[#8696a0]">Username (Publik)</span>
+              <span className="text-[#8696a0]">Username</span>
               <p className="mt-0.5 font-mono font-medium text-[#e9edef]">
                 @{user.username}
               </p>
             </div>
             <div>
               <span className="flex items-center gap-1 text-[#8696a0]">
-                <Lock className="h-3 w-3 text-[#00a884]" /> Email (Privat)
+                <Lock className="h-3 w-3 text-[#00a884]" /> Email
               </span>
               <p className="mt-0.5 truncate font-medium text-[#e9edef]">
                 {user.email}
@@ -120,7 +118,7 @@ export default function ProfileModal({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-[#8696a0]">
-              Nama Tampilan (Publik)
+              Nama Tampilan
             </label>
             <input
               type="text"
@@ -133,13 +131,13 @@ export default function ProfileModal({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-[#8696a0]">
-              Bio / Status (Publik)
+              Bio
             </label>
             <input
               type="text"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Contoh: Sedang mengerjakan tugas Sistem Terdistribusi"
+              placeholder="Tulis bio singkat..."
               className="w-full rounded-lg border border-[#2a3942] bg-[#202c33] px-3 py-2 text-sm text-[#e9edef] placeholder-[#667781] outline-none focus:border-[#00a884]"
             />
           </div>
@@ -147,13 +145,13 @@ export default function ProfileModal({
           <div className="border-t border-[#222e35] pt-3">
             <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#00a884]">
               <Lock className="h-3.5 w-3.5" />
-              Data Pribadi (Terisolasi — Tidak Terlihat oleh User Lain)
+              Info Pribadi
             </p>
 
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#8696a0]">
-                  Nomor Telepon Pribadi
+                  Nomor Telepon
                 </label>
                 <input
                   type="text"
@@ -172,7 +170,7 @@ export default function ProfileModal({
                   rows={3}
                   value={privateNote}
                   onChange={(e) => setPrivateNote(e.target.value)}
-                  placeholder="Catatan rahasia yang hanya bisa diakses oleh akun Anda..."
+                  placeholder="Catatan pribadi..."
                   className="w-full resize-none rounded-lg border border-[#2a3942] bg-[#202c33] px-3 py-2 text-sm text-[#e9edef] placeholder-[#667781] outline-none focus:border-[#00a884]"
                 />
               </div>

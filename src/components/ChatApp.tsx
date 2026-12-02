@@ -13,7 +13,6 @@ import {
   Server,
   User as UserIcon,
   ArrowLeft,
-  Lock,
 } from "lucide-react";
 import ProfileModal, { PrivateUserProfile } from "./ProfileModal";
 
@@ -281,30 +280,23 @@ export default function ChatApp() {
 
   return (
     <div className="flex h-screen flex-col bg-[#0b141a] text-[#e9edef]">
-      {/* Top Status Bar: Bukti Node Application Server + Waktu Server Cloud DB */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222e35] bg-[#111b21] px-4 py-2 text-xs">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 font-semibold text-[#00a884]">
             <MessageSquare className="h-4 w-4" />
-            SisTer Chat
+            Web Chat
           </span>
           <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#202c33] px-2.5 py-0.5 text-[#8696a0]">
             <Server className="h-3 w-3 text-[#00a884]" />
-            Node: <strong className="text-[#e9edef]">{nodeName}</strong>
+            <strong className="text-[#e9edef]">{nodeName}</strong>
           </span>
         </div>
 
         <div className="flex items-center gap-2 rounded-full bg-[#202c33] px-3 py-1 font-mono text-[11px] text-[#d1d7db]">
           <Clock className="h-3.5 w-3.5 text-[#00a884]" />
-          <span>Waktu Cloud DB:</span>
           <strong className="text-[#06cf9c]">
             {formatFullCloudClock(cloudNowMs, cloudTimezone)}
           </strong>
-          {cloudTimezone && (
-            <span className="hidden md:inline text-[#8696a0]">
-              ({cloudTimezone})
-            </span>
-          )}
         </div>
       </header>
 
@@ -332,7 +324,7 @@ export default function ChatApp() {
                   {me.display_name}
                 </p>
                 <p className="truncate text-xs text-[#8696a0]">
-                  @{me.username} &bull; Klik untuk data pribadi
+                  @{me.username}
                 </p>
               </div>
             </button>
@@ -438,17 +430,11 @@ export default function ChatApp() {
                 <MessageSquare className="h-8 w-8" />
               </div>
               <h2 className="text-xl font-semibold text-[#e9edef]">
-                SisTer Web Chat
+                Web Chat
               </h2>
-              <p className="mt-2 max-w-md text-sm text-[#8696a0]">
-                Pilih pengguna di sebelah kiri untuk mulai bertukar pesan melalui
-                protokol HTTP. Semua waktu pesan disinkronkan langsung dengan{" "}
-                <span className="text-[#06cf9c]">Cloud Database</span>.
+              <p className="mt-2 max-w-sm text-sm text-[#8696a0]">
+                Pilih kontak di sebelah kiri untuk mulai berkirim pesan.
               </p>
-              <div className="mt-5 flex items-center gap-2 rounded-full border border-[#222e35] bg-[#111b21] px-4 py-1.5 text-xs text-[#8696a0]">
-                <Lock className="h-3.5 w-3.5 text-[#00a884]" />
-                Percakapan &amp; data pribadi terisolasi untuk akun Anda saja
-              </div>
             </div>
           ) : (
             <>
