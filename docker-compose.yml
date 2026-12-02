@@ -1,0 +1,18 @@
+# Docker Compose untuk Application Server + Client Web UI (dijalankan di perangkat tiap anggota / VPS)
+# Jalankan dengan: docker compose up -d --build
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sister-chat-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: "0.0.0.0"
