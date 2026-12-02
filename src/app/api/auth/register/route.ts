@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { query } from "@/lib/db";
+import { createSessionToken, setSessionCookie, AuthUser } from "@/lib/auth";
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const username = String(body.username ?? "").trim().toLowerCase();
+    const email = String(body.email ?? "").trim().toLowerCase();
+    const password = String(body.password ?? "");
+    const displayName = String(body.displayName ?? username).trim();
+
+    if (!username || !email || !password) {
+      return NextResponse.json(
+        { error: "Username, email, dan password wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
+      return NextResponse.json(
+        {
+          error:
+            "Username harus 3-30 karakter (huruf kecil, angka, titik, strip, atau underscore).",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { error: "Format email tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: "Password minimal 6 karakter." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await query<{ id: number }>(
+      "SELECT id FROM users WHERE username = $1 OR email = $2 LIMIT 1",
+      [username, email]
+    );
+
+    if (existing.rows.length > 0) {
+      return NextResponse.json(
+        { error: "Username atau email sudah terdaftar." },
+        { status: 409 }
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const inserted = await query<AuthUser>(
+      `INSERT INTO users (username, email, password_hash, display_name)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, username, email, display_name, bio, phone, private_note, last_seen, created_at`,
+      [username, email, passwordHash, displayName || username]
+    );
+
+    const user = inserted.rows[0];
+    const token = await createSessionToken(user.id, user.username);
+    await setSessionCookie(token);
+
+    return NextResponse.json({ user }, { status: 201 });
+  } catch (error) {
+    console.error("Register error:", error);
+    return NextResponse.json(
+      { error: "Gagal mendaftarkan akun. Periksa koneksi Cloud Database." },
+      { status: 500 }
+    );
+  }
+}
