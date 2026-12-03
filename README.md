@@ -120,6 +120,12 @@ Dump manual ke folder `backup/` di dalam project (retensi 14 berkas):
 | `~/backups/sister-webchat/` | 30 dump | bertahan bila folder project dihapus |
 | `~/backups/sister-webchat.log` | — | catatan tiap jalan |
 
+> **Keterbatasan:** kedua folder di atas berada di disk yang sama (`/dev/sda2`).
+> Backup ini melindungi dari kesalahan (dump rusak, folder terhapus, volume Docker
+> terhapus, server reboot), **tetapi tidak melindungi bila disknya rusak atau
+> mesinnya hilang**. Untuk itu diperlukan salinan ketiga di perangkat lain
+> (cloud via `rclone`, atau tarik ke laptop lewat Tailscale).
+
 Pasang sebagai cron milik user (bukan root):
 
 ```bash
