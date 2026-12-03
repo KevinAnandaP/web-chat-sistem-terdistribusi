@@ -57,7 +57,7 @@ export default function ProfileModal({
         return;
       }
       onUpdated(data.user);
-      setMessage("Profil pribadi berhasil disimpan ke Cloud Database.");
+      setMessage("Profil pribadi berhasil disimpan.");
     } catch {
       setError("Koneksi ke server gagal.");
     } finally {

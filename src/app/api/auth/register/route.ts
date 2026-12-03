@@ -2,9 +2,28 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query } from "@/lib/db";
 import { createSessionToken, setSessionCookie, AuthUser } from "@/lib/auth";
+import { rateLimit, clientKey } from "@/lib/rate-limit";
+
+const REGISTER_LIMIT = 5;
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 
 export async function POST(request: NextRequest) {
   try {
+    const limiter = rateLimit(
+      clientKey(request, "register"),
+      REGISTER_LIMIT,
+      REGISTER_WINDOW_MS
+    );
+    if (!limiter.allowed) {
+      return NextResponse.json(
+        { error: "Terlalu banyak pendaftaran dari alamat ini. Coba lagi nanti." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limiter.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await request.json();
     const username = String(body.username ?? "").trim().toLowerCase();
     const email = String(body.email ?? "").trim().toLowerCase();
@@ -79,12 +98,26 @@ export async function POST(request: NextRequest) {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    const inserted = await query<AuthUser>(
-      `INSERT INTO users (username, email, password_hash, display_name)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, username, email, display_name, bio, phone, private_note, last_seen, created_at`,
-      [username, email, passwordHash, displayName || username]
-    );
+    let inserted;
+    try {
+      inserted = await query<AuthUser>(
+        `INSERT INTO users (username, email, password_hash, display_name)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, username, email, display_name, bio, phone, private_note, last_seen, created_at`,
+        [username, email, passwordHash, displayName || username]
+      );
+    } catch (insertError) {
+      // Dua permintaan bersamaan bisa lolos pengecekan di atas; unique constraint
+      // yang jadi penentu terakhir. Petakan ke 409, bukan 500.
+      if ((insertError as { code?: string }).code === "23505") {
+        const constraint = (insertError as { constraint?: string }).constraint ?? "";
+        const message = constraint.includes("email")
+          ? "Email sudah terdaftar."
+          : "Username sudah digunakan.";
+        return NextResponse.json({ error: message }, { status: 409 });
+      }
+      throw insertError;
+    }
 
     const user = inserted.rows[0];
     const token = await createSessionToken(user.id, user.username);
@@ -94,7 +127,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Register error:", error);
     return NextResponse.json(
-      { error: "Gagal mendaftarkan akun. Periksa koneksi Cloud Database." },
+      { error: "Gagal mendaftarkan akun. Periksa koneksi database." },
       { status: 500 }
     );
   }

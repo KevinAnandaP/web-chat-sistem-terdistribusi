@@ -1,15 +1,78 @@
+# Stack lengkap: aplikasi chat + PostgreSQL dalam satu compose network.
+#
+#   docker compose up -d --build
+#
+# Aplikasi hanya bisa menjangkau database lewat nama service `db` di network
+# internal, jadi kredensial database tidak pernah melewati jaringan publik.
+
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: sister-webchat-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER belum diisi di .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD belum diisi di .env}
+      POSTGRES_DB: ${POSTGRES_DB:-web_chat}
+      TZ: ${CLOUD_TZ:-Asia/Jakarta}
+      # Database ini hanya melayani satu aplikasi; tanpa pg_stat_statements dsb.
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    # Hanya terbuka di loopback host, untuk keperluan inspeksi lewat SSH tunnel.
+    # Untuk menutupnya sepenuhnya: hapus blok ports di bawah.
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5450}:5432"
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: web-chat-app
+    container_name: sister-webchat-app
     restart: unless-stopped
-    ports:
-      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
     env_file:
       - .env
     environment:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: "0.0.0.0"
+      # Alamat database ditentukan di sini, bukan di .env, supaya .env tetap
+      # bisa dipakai untuk menjalankan app di luar compose.
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-web_chat}
+      DATABASE_SSL: disable
+    ports:
+      - "${APP_BIND_ADDR:-0.0.0.0}:${APP_PORT:-3050}:3000"
+    networks:
+      - internal
+    healthcheck:
+      # Node 22 punya fetch global, jadi tidak perlu curl/wget di image alpine.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  pgdata:

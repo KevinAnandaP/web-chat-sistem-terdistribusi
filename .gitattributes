@@ -1,0 +1,7 @@
+# Skrip shell wajib LF agar shebang tidak rusak saat checkout di Linux.
+*.sh text eol=lf
+
+# Berkas yang dibaca langsung oleh container Linux.
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.sql text eol=lf

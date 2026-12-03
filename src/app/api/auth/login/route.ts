@@ -2,13 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query } from "@/lib/db";
 import { createSessionToken, setSessionCookie, AuthUser } from "@/lib/auth";
+import { rateLimit, clientKey } from "@/lib/rate-limit";
 
 interface UserWithPassword extends AuthUser {
   password_hash: string;
 }
 
+const LOGIN_LIMIT = 10;
+const LOGIN_WINDOW_MS = 60_000;
+
 export async function POST(request: NextRequest) {
   try {
+    // Batasi percobaan login: bcrypt cost 10 tanpa batas adalah CPU amplifier.
+    const limiter = rateLimit(clientKey(request, "login"), LOGIN_LIMIT, LOGIN_WINDOW_MS);
+    if (!limiter.allowed) {
+      return NextResponse.json(
+        { error: "Terlalu banyak percobaan login. Coba lagi sebentar." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limiter.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await request.json();
     const identifier = String(body.identifier ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
@@ -58,7 +74,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Login error:", error);
     return NextResponse.json(
-      { error: "Gagal login. Periksa koneksi Cloud Database." },
+      { error: "Gagal login. Periksa koneksi database." },
       { status: 500 }
     );
   }

@@ -17,7 +17,7 @@ export async function GET() {
   } catch (error) {
     console.error("Server time error:", error);
     return NextResponse.json(
-      { error: "Gagal mengambil waktu dari Cloud Database." },
+      { error: "Gagal mengambil waktu dari server database." },
       { status: 500 }
     );
   }

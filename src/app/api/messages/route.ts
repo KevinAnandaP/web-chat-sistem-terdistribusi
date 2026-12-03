@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/messages
- * Mengirim pesan baru; waktu sent_at otomatis menggunakan CURRENT_TIMESTAMP dari Cloud DB.
+ * Mengirim pesan baru; waktu sent_at otomatis menggunakan CURRENT_TIMESTAMP dari server database.
  */
 export async function POST(request: NextRequest) {
   try {

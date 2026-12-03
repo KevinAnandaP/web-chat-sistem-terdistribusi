@@ -7,4 +7,7 @@ node_modules
 README.md
 Dockerfile
 docker-compose*.yml
+scripts
+backup
 *.log
+npm-debug.log*

@@ -199,7 +199,7 @@ export default function ChatApp() {
     };
   }, [router, syncCloudTime, fetchContacts]);
 
-  // Tick jam Cloud Server setiap 1 detik berdasarkan offset Cloud DB
+  // Tick jam server setiap 1 detik berdasarkan offset waktu database
   useEffect(() => {
     if (cloudOffsetMs === null) return;
     const id = setInterval(() => {
@@ -208,7 +208,7 @@ export default function ChatApp() {
     return () => clearInterval(id);
   }, [cloudOffsetMs]);
 
-  // Resinkronisasi offset waktu Cloud DB setiap 20 detik
+  // Resinkronisasi offset waktu database setiap 20 detik
   useEffect(() => {
     if (!me) return;
     const id = setInterval(syncCloudTime, 20000);
@@ -218,18 +218,23 @@ export default function ChatApp() {
   // HTTP Polling kontak & pesan aktif setiap 2 detik
   useEffect(() => {
     if (!me) return;
-    if (selectedPeerId !== null) {
-      fetchMessages(selectedPeerId);
-    }
 
-    const id = setInterval(() => {
+    const tick = () => {
       fetchContacts();
       if (selectedPeerId !== null) {
         fetchMessages(selectedPeerId);
       }
-    }, 2000);
+    };
 
-    return () => clearInterval(id);
+    // Tembakan pertama dijadwalkan, bukan dipanggil langsung di body effect,
+    // supaya render pertama tidak memicu setState berantai.
+    const kickoff = setTimeout(tick, 0);
+    const id = setInterval(tick, 2000);
+
+    return () => {
+      clearTimeout(kickoff);
+      clearInterval(id);
+    };
   }, [me, selectedPeerId, fetchContacts, fetchMessages]);
 
   // Auto-scroll ke pesan terbaru
@@ -368,7 +373,7 @@ export default function ChatApp() {
             {filteredContacts.length === 0 ? (
               <div className="p-6 text-center text-sm text-[#8696a0]">
                 {contacts.length === 0
-                  ? "Belum ada pengguna lain yang terdaftar di Cloud Database."
+                  ? "Belum ada pengguna lain yang terdaftar."
                   : "Pengguna tidak ditemukan."}
               </div>
             ) : (

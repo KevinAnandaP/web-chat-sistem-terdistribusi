@@ -4,6 +4,12 @@ import { query } from "./db";
 
 export const SESSION_COOKIE_NAME = "chat_session";
 
+/** Jendela minimum antar penulisan last_seen, agar polling 2 detik tidak menulis tiap request. */
+const PRESENCE_WRITE_INTERVAL_SECONDS = 60;
+
+const USER_COLUMNS =
+  "id, username, email, display_name, bio, phone, private_note, last_seen, created_at";
+
 export interface AuthUser {
   id: number;
   username: string;
@@ -17,8 +23,23 @@ export interface AuthUser {
 }
 
 function getSecretKey(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || "dev-only-insecure-secret-change-in-env-32chars";
+  const secret = process.env.JWT_SECRET;
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (!secret || secret.length < 32) {
+    if (isProduction) {
+      throw new Error(
+        "JWT_SECRET wajib diatur minimal 32 karakter pada NODE_ENV=production. Buat dengan: openssl rand -base64 48"
+      );
+    }
+    console.warn(
+      "JWT_SECRET belum diatur (mode development). Memakai secret sementara — jangan dipakai di production."
+    );
+    return new TextEncoder().encode(
+      "dev-only-insecure-secret-change-in-env-32chars"
+    );
+  }
+
   return new TextEncoder().encode(secret);
 }
 
@@ -71,7 +92,9 @@ export async function clearSessionCookie(): Promise<void> {
 
 /**
  * Mengambil user yang sedang login beserta data pribadinya.
- * Sekaligus memperbarui last_seen menggunakan waktu server Cloud DB (CURRENT_TIMESTAMP).
+ *
+ * `last_seen` hanya ditulis bila sudah lebih tua dari PRESENCE_WRITE_INTERVAL_SECONDS.
+ * Dengan polling 2 detik, ini mengubah ~30 UPDATE/menit/user menjadi 1 UPDATE/menit/user.
  */
 export async function getCurrentUser(): Promise<AuthUser | null> {
   const cookieStore = await cookies();
@@ -81,13 +104,22 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const session = await verifySessionToken(token);
   if (!session) return null;
 
-  const res = await query<AuthUser>(
+  const touched = await query<AuthUser>(
     `UPDATE users
      SET last_seen = CURRENT_TIMESTAMP
      WHERE id = $1
-     RETURNING id, username, email, display_name, bio, phone, private_note, last_seen, created_at`,
+       AND last_seen < CURRENT_TIMESTAMP - ($2 || ' seconds')::interval
+     RETURNING ${USER_COLUMNS}`,
+    [session.userId, String(PRESENCE_WRITE_INTERVAL_SECONDS)]
+  );
+
+  if (touched.rows[0]) return touched.rows[0];
+
+  // Baris masih segar (atau user sudah dihapus) — cukup baca tanpa menulis.
+  const read = await query<AuthUser>(
+    `SELECT ${USER_COLUMNS} FROM users WHERE id = $1`,
     [session.userId]
   );
 
-  return res.rows[0] ?? null;
+  return read.rows[0] ?? null;
 }
