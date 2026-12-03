@@ -102,9 +102,70 @@ docker compose exec -T db psql -U chat_admin -d web_chat < db/init.sql
 
 ### Backup
 
+Dump manual ke folder `backup/` di dalam project (retensi 14 berkas):
+
 ```bash
-docker compose exec -T db pg_dump -U chat_admin -Fc web_chat > /path/backup/webchat-$(date +%F).dump
+./scripts/backup.sh
+./scripts/backup.sh /path/lain      # tujuan lain
 ```
+
+#### Backup otomatis harian
+
+`scripts/cron-backup.sh` membuat dump, **memverifikasi dump bisa dibaca**
+(`pg_restore -l`), lalu menyimpannya di dua lokasi:
+
+| Lokasi | Retensi | Tujuan |
+| --- | --- | --- |
+| `~/projects/Sister-Webchat/backup/` | 14 dump | akses cepat |
+| `~/backups/sister-webchat/` | 30 dump | bertahan bila folder project dihapus |
+| `~/backups/sister-webchat.log` | — | catatan tiap jalan |
+
+Pasang sebagai cron milik user (bukan root):
+
+```bash
+chmod +x scripts/cron-backup.sh
+crontab -e
+# tambahkan: 17 3 * * * /home/velengio/projects/Sister-Webchat/scripts/cron-backup.sh
+```
+
+Uji tanpa menunggu jadwal:
+
+```bash
+./scripts/cron-backup.sh && tail -3 ~/backups/sister-webchat.log
+```
+
+Cek hasilnya berakhir dengan `OK`, bukan `GAGAL`.
+
+#### Memulihkan dari dump
+
+Restore ke database sementara dulu untuk memastikan isinya benar:
+
+```bash
+docker compose cp ~/backups/sister-webchat/webchat-XXXX.dump db:/tmp/r.dump
+docker compose exec -T db psql -U chat_admin -d postgres -c "CREATE DATABASE restore_test;"
+docker compose exec -T db pg_restore -U chat_admin -d restore_test /tmp/r.dump
+docker compose exec -T db psql -U chat_admin -d restore_test -c "SELECT count(*) FROM messages;"
+```
+
+Setelah yakin, timpa database asli (aplikasi akan error sesaat):
+
+```bash
+docker compose exec -T db psql -U chat_admin -d postgres -c "DROP DATABASE web_chat WITH (FORCE);"
+docker compose exec -T db psql -U chat_admin -d postgres -c "CREATE DATABASE web_chat OWNER chat_admin;"
+docker compose cp ~/backups/sister-webchat/webchat-XXXX.dump db:/tmp/r.dump
+docker compose exec -T db pg_restore -U chat_admin -d web_chat /tmp/r.dump
+docker compose restart app
+```
+
+Catatan: `pg_restore` di container menerima stdin hanya lewat pipe (`cat file | ...`),
+bukan redirect (`... < file`). Skrip sudah memakai bentuk pipe.
+
+#### Yang TIDAK tercakup backup
+
+Dump hanya berisi tabel `users` dan `messages`. `.env` (berisi `JWT_SECRET` dan
+`POSTGRES_PASSWORD`) tidak ikut. **Tanpa `JWT_SECRET` yang sama, semua sesi login
+yang ada menjadi tidak valid** setelah restore — user cukup login ulang, tetapi
+simpan salinan `.env` di tempat aman (misalnya password manager) secara terpisah.
 
 ## Pengembangan lokal
 
