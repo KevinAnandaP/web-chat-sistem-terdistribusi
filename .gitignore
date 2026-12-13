@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# backup storage data (disimpan lokal di PC pengelola backup)
+/backup-storage/data/
+
 # database dumps
 /backup/
 
