@@ -52,6 +52,8 @@ services:
       # bisa dipakai untuk menjalankan app di luar compose.
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-web_chat}
       DATABASE_SSL: disable
+      # Default mengarah ke service backup-storage di mesin yang sama; tetap bisa ditimpa lewat .env.
+      BACKUP_STORAGE_URL: ${BACKUP_STORAGE_URL:-http://backup-storage:4000}
     ports:
       - "${APP_BIND_ADDR:-0.0.0.0}:${APP_PORT:-3050}:3000"
     networks:
@@ -69,6 +71,35 @@ services:
       timeout: 5s
       retries: 3
       start_period: 40s
+
+  backup-storage:
+    build:
+      context: ./backup-storage
+      dockerfile: Dockerfile
+    container_name: chat-backup-storage
+    restart: unless-stopped
+    environment:
+      BACKUP_PORT: 4000
+      BACKUP_BIND_ADDR: "0.0.0.0"
+      BACKUP_DATA_DIR: /data
+      BACKUP_API_KEY: ${BACKUP_API_KEY:-}
+    ports:
+      - "${BACKUP_PORT:-4000}:4000"
+    volumes:
+      - ./backup-storage/data:/data
+    networks:
+      - internal
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
 networks:
   internal:
