@@ -6,6 +6,7 @@ import {
   Check,
   CheckCheck,
   Clock,
+  HardDrive,
   LogOut,
   MessageSquare,
   Search,
@@ -15,6 +16,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import ProfileModal, { PrivateUserProfile } from "./ProfileModal";
+import BackupModal from "./BackupModal";
 
 interface ContactUser {
   id: number;
@@ -96,6 +98,7 @@ export default function ChatApp() {
   const [sending, setSending] = useState(false);
 
   const [showProfile, setShowProfile] = useState(false);
+  const [showBackup, setShowBackup] = useState(false);
   const [cloudTimezone, setCloudTimezone] = useState<string | undefined>(undefined);
   const [cloudOffsetMs, setCloudOffsetMs] = useState<number | null>(null);
   const [cloudNowMs, setCloudNowMs] = useState<number | null>(null);
@@ -337,9 +340,17 @@ export default function ChatApp() {
             <div className="flex items-center gap-1">
               <button
                 type="button"
+                onClick={() => setShowBackup(true)}
+                className="rounded-lg p-2 text-[#aebac1] hover:bg-[#2a3942]"
+                title="Cadangan Chat"
+              >
+                <HardDrive className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowProfile(true)}
                 className="rounded-lg p-2 text-[#aebac1] hover:bg-[#2a3942]"
-                title="Profil & Data Pribadi"
+                title="Profil Saya"
               >
                 <UserIcon className="h-4 w-4" />
               </button>
@@ -547,6 +558,26 @@ export default function ChatApp() {
           user={me}
           onClose={() => setShowProfile(false)}
           onUpdated={(updated) => setMe(updated)}
+        />
+      )}
+
+      {showBackup && (
+        <BackupModal
+          username={me.username}
+          timezone={cloudTimezone}
+          onClose={() => setShowBackup(false)}
+          onRestored={() => {
+            fetchContacts();
+            if (selectedPeerId !== null) {
+              fetchMessages(selectedPeerId);
+            }
+            fetch("/api/auth/me", { cache: "no-store" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                if (d?.user) setMe(d.user);
+              })
+              .catch(() => {});
+          }}
         />
       )}
     </div>
