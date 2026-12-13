@@ -78,13 +78,14 @@ export async function POST() {
         continue;
       }
 
-      // Cek agar tidak terjadi duplikasi bila di-restore lebih dari sekali
+      // Cek agar tidak terjadi duplikasi bila di-restore lebih dari sekali.
+      // Bandingkan di presisi milidetik agar cocok dengan backup lama (JS Date) maupun baru (mikrodetik).
       const exists = await query<{ id: string }>(
         `SELECT id FROM messages
          WHERE sender_id = $1
            AND receiver_id = $2
            AND content = $3
-           AND sent_at = $4
+           AND date_trunc('milliseconds', sent_at) = date_trunc('milliseconds', $4::timestamptz)
          LIMIT 1`,
         [senderId, receiverId, m.content, m.sent_at]
       );

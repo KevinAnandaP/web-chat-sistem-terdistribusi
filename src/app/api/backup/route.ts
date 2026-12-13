@@ -54,7 +54,7 @@ export async function POST() {
          r.username AS receiver_username,
          m.content,
          m.is_read,
-         m.sent_at
+         to_char(m.sent_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS sent_at
        FROM messages m
        JOIN users s ON s.id = m.sender_id
        JOIN users r ON r.id = m.receiver_id
